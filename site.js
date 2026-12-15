@@ -30,6 +30,14 @@
     setTimeout(() => rvs.forEach(el => el.classList.add('in')), 4000);
   } else rvs.forEach(el => el.classList.add('in'));
 
+  /* in-view effects */
+  if ('IntersectionObserver' in window) {
+    const vo = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add(e.target.classList.contains('fan') ? 'on' : 'drw'); vo.unobserve(e.target); } }), { threshold: .45 });
+    document.querySelectorAll('.fan,.plist li,.pc').forEach(el => vo.observe(el));
+  }
+  const mqs = [...document.querySelectorAll('.mq')];
+  const scn = document.querySelector('.scene');
+
   /* counters */
   const cnt = document.querySelectorAll('[data-count]');
   if ('IntersectionObserver' in window && !reduce) {
@@ -50,7 +58,7 @@
   const hsSetup = () => {
     if (!hs) return;
     track = hs.querySelector('.track'); thread = hs.querySelector('.thread i');
-    hsOn = matchMedia('(min-width:1000px)').matches && !reduce;
+    hsOn = !reduce;
     hs.classList.toggle('on', hsOn);
     hs.style.setProperty('--n', track.children.length);
     if (!hsOn) track.style.transform = '';
@@ -59,6 +67,8 @@
     const y = scrollY, h = document.documentElement.scrollHeight - innerHeight;
     if (top) top.classList.toggle('sc', y > 8);
     if (prog) prog.style.transform = `scaleX(${h > 0 ? y / h : 0})`;
+    mqs.forEach((m, i) => { const tr = m.querySelector('.tr'); const q = tr ? tr.scrollWidth / 4 : 1000; const v = (y * .35) % q; m.querySelector('.sx').style.transform = `translateX(${i % 2 ? v - q : -v}px)`; });
+    if (scn && !reduce) { const r = scn.getBoundingClientRect(); scn.style.setProperty('--py', (r.top * -.06).toFixed(1) + 'px'); }
     if (hs && hsOn) {
       const r = hs.getBoundingClientRect(), span = hs.offsetHeight - innerHeight + 76;
       const p = Math.min(1, Math.max(0, -r.top / span));
