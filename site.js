@@ -52,54 +52,55 @@
     cnt.forEach(el => co.observe(el));
   }
 
-  /* header + progress + pinned scroll */
+  /* scroll-linked effects (one rAF per frame, cached sizes) */
   const top = document.querySelector('.top'), prog = document.querySelector('.prog');
-  const hs = document.querySelector('[data-hs]');
-  let hsOn = false, track, thread;
-  const hsSetup = () => {
-    if (!hs) return;
-    track = hs.querySelector('.track'); thread = hs.querySelector('.thread i');
-    hsOn = !reduce;
-    hs.classList.toggle('on', hsOn);
-    hs.style.setProperty('--n', track.children.length);
-    if (!hsOn) track.style.transform = '';
+  const tls = [...document.querySelectorAll('.tl')];
+  let mqW = [], docH = 0, vh = innerHeight;
+  const measure = () => {
+    vh = innerHeight;
+    docH = document.documentElement.scrollHeight - vh;
+    mqW = mqs.map(m => { const tr = m.querySelector('.tr'); return tr ? tr.scrollWidth / 4 : 1000; });
   };
-  const onScroll = () => {
-    const y = scrollY, h = document.documentElement.scrollHeight - innerHeight;
+  let ticking = false;
+  const frame = () => {
+    ticking = false;
+    const y = scrollY;
     if (top) top.classList.toggle('sc', y > 8);
-    if (prog) prog.style.transform = `scaleX(${h > 0 ? y / h : 0})`;
-    mqs.forEach((m, i) => { const tr = m.querySelector('.tr'); const q = tr ? tr.scrollWidth / 4 : 1000; const v = (y * .35) % q; m.querySelector('.sx').style.transform = `translateX(${i % 2 ? v - q : -v}px)`; });
-    fans.forEach(f => { const r = f.getBoundingClientRect(); const p = reduce ? 1 : Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight * .75))); f.style.setProperty('--p', (1 - Math.pow(1 - p, 2)).toFixed(3)); });
-    if (scn && !reduce) { const r = scn.getBoundingClientRect(); scn.style.setProperty('--py', (r.top * -.06).toFixed(1) + 'px'); }
-    if (hs && hsOn) {
-      const r = hs.getBoundingClientRect(), span = hs.offsetHeight - innerHeight + 76;
-      const p = Math.min(1, Math.max(0, -r.top / span));
-      const max = track.scrollWidth - track.parentElement.clientWidth;
-      track.style.transform = `translateX(${-p * max}px)`;
-      if (thread) thread.style.setProperty('--p', p);
-    } else if (hs && thread && track) {
-      const max = track.scrollWidth - track.clientWidth;
-      thread.style.setProperty('--p', max > 0 ? track.scrollLeft / max : 1);
-    }
-    document.querySelectorAll('.tl').forEach(tl => {
-      const r = tl.getBoundingClientRect(), mid = innerHeight * .6;
-      const p = Math.min(1, Math.max(0, (mid - r.top) / r.height));
-      tl.style.setProperty('--p', p);
+    if (prog) prog.style.transform = `scaleX(${docH > 0 ? Math.min(1, y / docH) : 0})`;
+    if (!reduce) mqs.forEach((m, i) => { const q = mqW[i] || 1000, v = (y * .35) % q; m.firstElementChild.style.transform = `translate3d(${i % 2 ? v - q : -v}px,0,0)`; });
+    fans.forEach(f => { const r = f.getBoundingClientRect(); if (r.bottom < -200 || r.top > vh + 200) return; const p = reduce ? 1 : Math.min(1, Math.max(0, (vh - r.top) / (vh * .75))); f.style.setProperty('--p', (1 - (1 - p) * (1 - p)).toFixed(3)); });
+    if (scn && !reduce) { const r = scn.getBoundingClientRect(); if (r.bottom > 0) scn.style.setProperty('--py', (r.top * -.06).toFixed(1) + 'px'); }
+    tls.forEach(tl => {
+      const r = tl.getBoundingClientRect(), mid = vh * .6;
+      if (r.bottom < 0 || r.top > vh) return;
+      tl.style.setProperty('--p', Math.min(1, Math.max(0, (mid - r.top) / r.height)).toFixed(3));
       tl.querySelectorAll('li').forEach(li => li.classList.toggle('on', li.getBoundingClientRect().top < mid));
     });
   };
-  hsSetup();
+  const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(frame); } };
+  measure();
   addEventListener('scroll', onScroll, { passive: true });
-  addEventListener('resize', () => { hsSetup(); onScroll(); });
+  addEventListener('resize', () => { measure(); onScroll(); });
+  addEventListener('load', () => { measure(); onScroll(); });
+  frame();
+
+  /* process carousel: swipe on touch, drag with mouse, arrows, keys */
+  const hs = document.querySelector('[data-hs]');
   if (hs) {
-    const t = hs.querySelector('.track');
-    t.addEventListener('scroll', onScroll, { passive: true });
+    const t = hs.querySelector('.track'), thread = hs.querySelector('.thread i');
+    const upd = () => { const max = t.scrollWidth - t.clientWidth; if (thread) thread.style.setProperty('--p', max > 0 ? (t.scrollLeft / max).toFixed(3) : 1); };
+    t.addEventListener('scroll', () => requestAnimationFrame(upd), { passive: true });
     const go = d => t.scrollBy({ left: d * (t.firstElementChild.offsetWidth + 18), behavior: 'smooth' });
     hs.querySelector('[data-prev]')?.addEventListener('click', () => go(-1));
     hs.querySelector('[data-next]')?.addEventListener('click', () => go(1));
     t.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } });
+    let down = false, sx = 0, sl = 0, moved = false;
+    t.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; down = true; moved = false; sx = e.clientX; sl = t.scrollLeft; t.classList.add('drag'); });
+    addEventListener('pointermove', e => { if (!down) return; const dx = e.clientX - sx; if (Math.abs(dx) > 4) moved = true; t.scrollLeft = sl - dx; });
+    addEventListener('pointerup', () => { if (!down) return; down = false; t.classList.remove('drag'); });
+    t.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); } }, true);
+    upd();
   }
-  onScroll();
 
   /* form */
   const form = document.getElementById('form');
