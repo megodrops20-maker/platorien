@@ -102,6 +102,9 @@
     upd();
   }
 
+  /* preselect product group from ?grup= */
+  try { const g = new URLSearchParams(location.search).get('grup'); const s = document.getElementById('f-grup'); if (g !== null && s && s.options[+g]) s.selectedIndex = +g; } catch (e) {}
+
   /* form */
   const form = document.getElementById('form');
   if (form) form.addEventListener('submit', e => {
