@@ -425,8 +425,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;bor
 @media(max-width:700px){.fstrip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.fstrip figure{flex:0 0 72vw;scroll-snap-align:start}.fstrip figure:nth-child(2){transform:none}}
 /* mobile reference fix */
 @media(max-width:900px){
- .rpics{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;scrollbar-width:none;margin-inline:calc(-1*var(--gut)) calc(-1*var(--gutr));padding-inline:var(--gut) var(--gutr)}
- .rpics::-webkit-scrollbar{display:none}
- .rpics figure{flex:0 0 66vw;scroll-snap-align:start;transform:none!important;border-radius:20px}
- .rpics img{aspect-ratio:3/4}
+ .rpics{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .rpics figure{transform:none!important;border-radius:18px}
+ .rpics figure:first-child{grid-column:1/-1}
+ .rpics figure:first-child img{aspect-ratio:1/1;object-position:50% 58%}
+ .rpics img{aspect-ratio:4/5;object-position:50% 62%}
 }
