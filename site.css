@@ -5,6 +5,7 @@ html{scroll-padding-top:90px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body);overflow-x:clip;-webkit-font-smoothing:antialiased}
 body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-inset-top,0px);background:#fff;z-index:70}
 img,svg{display:block;max-width:100%}
+img{height:auto}
 a{color:inherit}
 h1,h2,h3,h4{font-family:var(--head);font-stretch:125%;font-weight:800;line-height:1.02;letter-spacing:-.025em;margin:0 0 .45em}
 h1,h2{text-transform:uppercase}
